@@ -6,10 +6,12 @@ Labels: **[V]** verified by running the suite or reading OSCER's code. **[J]** a
 
 ## Running it
 
-You need Ruby with bundler, PostgreSQL on 127.0.0.1:5432, and a clone of OSCER.
+You need Ruby with bundler, PostgreSQL on 127.0.0.1:5432, and a clone of OSCER. To reproduce the published results, check out the commit they were run against:
 
 ```bash
-export OSCER_APP=/path/to/oscer/reporting-app
+git clone https://github.com/navapbc/oscer
+git -C oscer checkout eccbedb
+export OSCER_APP=$PWD/oscer/reporting-app
 bin/run oscer                          # API intake (default)
 OSCER_STATE_LAYER=1 bin/run oscer      # API intake behind a stand-in state layer
 OSCER_CHANNEL=batch bin/run oscer      # batch-upload intake
@@ -48,7 +50,7 @@ The only way around these checks is to edit the suite's code.
 What `run.sh` does:
 
 1. Builds a bundle in `$WORK` from `adapters/oscer/Gemfile`, which evaluates OSCER's own Gemfile in place and adds cucumber. OSCER's files are not edited.
-2. Creates a Postgres role with `CREATEDB` only and a random password per run, and a separate database, `aian_oscer_behavior_test`. It loads OSCER's `db/schema.rb` into that database.
+2. Creates a Postgres role with `CREATEDB` only and a random password per run, and a new database for this run with a random name (`aian_suite_<random>`) holding a random run token (see [Safety](#safety)). It loads OSCER's `db/schema.rb` into that database, and drops the database when the run ends.
 3. Runs cucumber from OSCER's Rails root. The suite's files are loaded by path, so nothing is copied into OSCER. `git status` in the OSCER clone is clean after a run [V].
 
 ## Entry points (OSCER's own code, unmodified)
