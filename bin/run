@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Copyright 2026 Lakeraven, LLC
+# SPDX-License-Identifier: Apache-2.0
+
+# Run the behavior suite against one engine.
+#
+#   bin/run <engine> [cucumber args]      e.g. bin/run oscer features/07_data_first.feature
+#
+# Each engine is a directory under adapters/: adapters/<engine>/adapter.rb (the
+# Ruby adapter) and, optionally, adapters/<engine>/run.sh (a launcher that
+# prepares the engine's environment and then runs cucumber with AIAN_ENGINE
+# set). With no launcher, cucumber runs directly and the adapter's boot! does
+# the setup.
+set -euo pipefail
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ENGINE="${1:-}"
+if [ -z "$ENGINE" ] || [ ! -f "$HERE/adapters/$ENGINE/adapter.rb" ]; then
+  echo "usage: bin/run <engine> [cucumber args]" >&2
+  echo "engines: $(cd "$HERE/adapters" && ls -d [a-z]*/ 2>/dev/null | tr -d / | tr '\n' ' ')" >&2
+  exit 2
+fi
+shift
+export AIAN_ENGINE="$ENGINE"
+if [ -f "$HERE/adapters/$ENGINE/run.sh" ]; then
+  exec bash "$HERE/adapters/$ENGINE/run.sh" "$@"
+fi
+export BUNDLE_GEMFILE="${BUNDLE_GEMFILE:-$HERE/Gemfile}"
+# With no feature path on the command line, run the whole suite.
+HAS_PATH=0
+for a in "$@"; do [ -e "$a" ] && HAS_PATH=1; done
+[ "$HAS_PATH" = 1 ] || set -- "$@" "$HERE/features"
+exec bundle exec cucumber -r "$HERE/features/support" -r "$HERE/features/step_definitions" "$@"

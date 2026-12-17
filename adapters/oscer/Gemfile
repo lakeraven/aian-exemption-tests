@@ -1,0 +1,24 @@
+# frozen_string_literal: true
+# Copyright 2026 Lakeraven, LLC
+# SPDX-License-Identifier: Apache-2.0
+
+# Runner Gemfile for the OSCER adapter. It does not replace or edit OSCER's
+# Gemfile: it evaluates OSCER's own Gemfile in place and adds cucumber.
+#
+# The only change made on the fly is that OSCER's `ruby "x.y.z"` pin is
+# relaxed, so the app boots on a nearby Ruby (see adapters/oscer/README.md).
+# Set OSCER_KEEP_RUBY_PIN=1 to keep the pin as written.
+
+oscer_app = ENV.fetch("OSCER_APP") { raise "OSCER_APP must point at oscer/reporting-app" }
+oscer_gemfile = File.join(oscer_app, "Gemfile")
+source_text = File.read(oscer_gemfile)
+
+unless ENV["OSCER_KEEP_RUBY_PIN"]
+  source_text = source_text.sub(/^ruby\s+["'][^"']+["'].*$/, "# ruby pin relaxed by the aian-exclusion-suite runner")
+end
+
+instance_eval(source_text, oscer_gemfile)
+
+group :test do
+  gem "cucumber", "~> 9.2"
+end

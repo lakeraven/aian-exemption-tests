@@ -1,0 +1,405 @@
+Database 'aian_oscer_behavior_test' already exists
+# 42 CFR 435.554(c)(2) -> 447.51 "Indian" (1): member of a federally recognized tribe.
+Feature: tribal_members - enrolled members of federally recognized tribes are excluded
+  Tribal enrollment is a political status, not a race. An enrolled member is
+  excluded whether or not they checked the AI/AN race box.
+
+  Scenario: Enrolled member of a federally recognized tribe, no race box checked  # features/01_tribal_members.feature:6
+    Given an applicant "Rosa Hart" with these facts:                              # features/step_definitions/persona_steps.rb:24
+      | fact                                | value |
+      | enrolled_federally_recognized_tribe | yes   |
+      | race_box_aian                       | no    |
+    When the engine determines the community-engagement exclusion for "Rosa Hart" # features/step_definitions/persona_steps.rb:37
+      engine has no input for enrolled_federally_recognized_tribe (with only the facts it can accept, the engine returned: not_excluded) (AianBehavior::NoEngineInput)
+      adapters/oscer/adapter.rb:113:in 'AianBehavior::OscerAdapter#run'
+      adapters/oscer/adapter.rb:83:in 'AianBehavior::OscerAdapter#determine'
+      features/step_definitions/persona_steps.rb:38:in 'block in <compiled>'
+      features/01_tribal_members.feature:11:in `the engine determines the community-engagement exclusion for "Rosa Hart"'
+    Then "Rosa Hart" is excluded from the community-engagement requirement        # features/step_definitions/persona_steps.rb:49
+
+  Scenario: Person with no tribal affiliation and no other basis                    # features/01_tribal_members.feature:14
+    Given an applicant "Dana Miller" with these facts:                              # features/step_definitions/persona_steps.rb:24
+      | fact                                | value |
+      | enrolled_federally_recognized_tribe | no    |
+      | race_box_aian                       | no    |
+    When the engine determines the community-engagement exclusion for "Dana Miller" # features/step_definitions/persona_steps.rb:37
+    Then "Dana Miller" is not excluded from the community-engagement requirement    # features/step_definitions/persona_steps.rb:54
+
+# (incl. tribes terminated since 1940 and state-recognized tribes), or first- or
+# second-degree descendants of such members.
+Feature: urban_and_descendants - urban Indians and 1st/2nd-degree descendants are excluded
+
+  Scenario Outline: Urban resident who is a <degree>-degree descendant of a tribal member, not enrolled # features/02_urban_and_descendants.feature:6
+    Given an applicant "<name>" with these facts:                                                       # features/02_urban_and_descendants.feature:7
+      | fact                                | value    |
+      | urban_center_resident               | yes      |
+      | descendant_degree_of_tribal_member  | <degree> |
+      | enrolled_federally_recognized_tribe | no       |
+      | race_box_aian                       | no       |
+    When the engine determines the community-engagement exclusion for "<name>"                          # features/02_urban_and_descendants.feature:13
+    Then "<name>" is excluded from the community-engagement requirement                                 # features/02_urban_and_descendants.feature:14
+
+    Examples: 
+      | name           | degree |
+      | Marcus Lane  | 1      |
+      engine has no input for urban_center_resident, descendant_degree_of_tribal_member (with only the facts it can accept, the engine returned: not_excluded) (AianBehavior::NoEngineInput)
+      adapters/oscer/adapter.rb:113:in 'AianBehavior::OscerAdapter#run'
+      adapters/oscer/adapter.rb:83:in 'AianBehavior::OscerAdapter#determine'
+      features/step_definitions/persona_steps.rb:38:in 'block in <compiled>'
+      features/02_urban_and_descendants.feature:18:13:in `the engine determines the community-engagement exclusion for "Marcus Lane"'
+      | Leah Ford   | 2      |
+      engine has no input for urban_center_resident, descendant_degree_of_tribal_member (with only the facts it can accept, the engine returned: not_excluded) (AianBehavior::NoEngineInput)
+      adapters/oscer/adapter.rb:113:in 'AianBehavior::OscerAdapter#run'
+      adapters/oscer/adapter.rb:83:in 'AianBehavior::OscerAdapter#determine'
+      features/step_definitions/persona_steps.rb:38:in 'block in <compiled>'
+      features/02_urban_and_descendants.feature:19:13:in `the engine determines the community-engagement exclusion for "Leah Ford"'
+
+  Scenario: Urban resident who is a member of a state-recognized tribe            # features/02_urban_and_descendants.feature:21
+    Given an applicant "Ana Pratt" with these facts:                              # features/step_definitions/persona_steps.rb:24
+      | fact                                | value |
+      | urban_center_resident               | yes   |
+      | member_state_recognized_tribe       | yes   |
+      | enrolled_federally_recognized_tribe | no    |
+    When the engine determines the community-engagement exclusion for "Ana Pratt" # features/step_definitions/persona_steps.rb:37
+      engine has no input for urban_center_resident, member_state_recognized_tribe (with only the facts it can accept, the engine returned: not_excluded) (AianBehavior::NoEngineInput)
+      adapters/oscer/adapter.rb:113:in 'AianBehavior::OscerAdapter#run'
+      adapters/oscer/adapter.rb:83:in 'AianBehavior::OscerAdapter#determine'
+      features/step_definitions/persona_steps.rb:38:in 'block in <compiled>'
+      features/02_urban_and_descendants.feature:27:in `the engine determines the community-engagement exclusion for "Ana Pratt"'
+    Then "Ana Pratt" is excluded from the community-engagement requirement        # features/step_definitions/persona_steps.rb:49
+
+  Scenario: Urban resident who is a member of a tribe terminated since 1940       # features/02_urban_and_descendants.feature:30
+    Given an applicant "Pete Shaw" with these facts:                              # features/step_definitions/persona_steps.rb:24
+      | fact                                | value |
+      | urban_center_resident               | yes   |
+      | member_tribe_terminated_since_1940  | yes   |
+      | enrolled_federally_recognized_tribe | no    |
+    When the engine determines the community-engagement exclusion for "Pete Shaw" # features/step_definitions/persona_steps.rb:37
+      engine has no input for urban_center_resident, member_tribe_terminated_since_1940 (with only the facts it can accept, the engine returned: not_excluded) (AianBehavior::NoEngineInput)
+      adapters/oscer/adapter.rb:113:in 'AianBehavior::OscerAdapter#run'
+      adapters/oscer/adapter.rb:83:in 'AianBehavior::OscerAdapter#determine'
+      features/step_definitions/persona_steps.rb:38:in 'block in <compiled>'
+      features/02_urban_and_descendants.feature:36:in `the engine determines the community-engagement exclusion for "Pete Shaw"'
+    Then "Pete Shaw" is excluded from the community-engagement requirement        # features/step_definitions/persona_steps.rb:49
+
+  Scenario: Third-degree descendant with no other basis is not excluded on this prong alone # features/02_urban_and_descendants.feature:39
+    Given an applicant "Sam Grant" with these facts:                                        # features/step_definitions/persona_steps.rb:24
+      | fact                                | value |
+      | urban_center_resident               | yes   |
+      | descendant_degree_of_tribal_member  | 3     |
+      | enrolled_federally_recognized_tribe | no    |
+      | race_box_aian                       | no    |
+    When the engine determines the community-engagement exclusion for "Sam Grant"           # features/step_definitions/persona_steps.rb:37
+      engine has no input for urban_center_resident, descendant_degree_of_tribal_member (with only the facts it can accept, the engine returned: not_excluded) (AianBehavior::NoEngineInput)
+      adapters/oscer/adapter.rb:113:in 'AianBehavior::OscerAdapter#run'
+      adapters/oscer/adapter.rb:83:in 'AianBehavior::OscerAdapter#determine'
+      features/step_definitions/persona_steps.rb:38:in 'block in <compiled>'
+      features/02_urban_and_descendants.feature:46:in `the engine determines the community-engagement exclusion for "Sam Grant"'
+    Then "Sam Grant" is not excluded from the community-engagement requirement              # features/step_definitions/persona_steps.rb:54
+
+Feature: alaska_natives - Alaska Natives are excluded without tribal enrollment
+
+  Scenario: ANCSA shareholder not enrolled in a tribe                              # features/03_alaska_natives.feature:4
+    Given an applicant "Nora Ellis" with these facts:                              # features/step_definitions/persona_steps.rb:24
+      | fact                                | value |
+      | alaska_native_ancsa_shareholder     | yes   |
+      | enrolled_federally_recognized_tribe | no    |
+      | race_box_aian                       | no    |
+    When the engine determines the community-engagement exclusion for "Nora Ellis" # features/step_definitions/persona_steps.rb:37
+      engine has no input for alaska_native_ancsa_shareholder (with only the facts it can accept, the engine returned: not_excluded) (AianBehavior::NoEngineInput)
+      adapters/oscer/adapter.rb:113:in 'AianBehavior::OscerAdapter#run'
+      adapters/oscer/adapter.rb:83:in 'AianBehavior::OscerAdapter#determine'
+      features/step_definitions/persona_steps.rb:38:in 'block in <compiled>'
+      features/03_alaska_natives.feature:10:in `the engine determines the community-engagement exclusion for "Nora Ellis"'
+    Then "Nora Ellis" is excluded from the community-engagement requirement        # features/step_definitions/persona_steps.rb:49
+
+  Scenario: Alaska Native by descent from an ANCSA shareholder, not enrolled     # features/03_alaska_natives.feature:13
+    Given an applicant "Eli Moss" with these facts:                              # features/step_definitions/persona_steps.rb:24
+      | fact                                          | value |
+      | alaska_native_descendant_of_ancsa_shareholder | yes   |
+      | enrolled_federally_recognized_tribe           | no    |
+    When the engine determines the community-engagement exclusion for "Eli Moss" # features/step_definitions/persona_steps.rb:37
+      engine has no input for alaska_native_descendant_of_ancsa_shareholder (with only the facts it can accept, the engine returned: not_excluded) (AianBehavior::NoEngineInput)
+      adapters/oscer/adapter.rb:113:in 'AianBehavior::OscerAdapter#run'
+      adapters/oscer/adapter.rb:83:in 'AianBehavior::OscerAdapter#determine'
+      features/step_definitions/persona_steps.rb:38:in 'block in <compiled>'
+      features/03_alaska_natives.feature:18:in `the engine determines the community-engagement exclusion for "Eli Moss"'
+    Then "Eli Moss" is excluded from the community-engagement requirement        # features/step_definitions/persona_steps.rb:49
+
+  Scenario: Non-Native Alaska resident                                              # features/03_alaska_natives.feature:21
+    Given an applicant "Greg Hansen" with these facts:                              # features/step_definitions/persona_steps.rb:24
+      | fact                                | value |
+      | lives_in_alaska                     | yes   |
+      | alaska_native_ancsa_shareholder     | no    |
+      | enrolled_federally_recognized_tribe | no    |
+      | race_box_aian                       | no    |
+    When the engine determines the community-engagement exclusion for "Greg Hansen" # features/step_definitions/persona_steps.rb:37
+    Then "Greg Hansen" is not excluded from the community-engagement requirement    # features/step_definitions/persona_steps.rb:54
+
+Feature: ihs_eligible - people determined IHS-eligible under 136.12 are excluded
+
+  Scenario: Determined IHS-eligible under 136.12, not enrolled in a tribe          # features/04_ihs_eligible.feature:4
+    Given an applicant "Joe Harmon" with these facts:                              # features/step_definitions/persona_steps.rb:24
+      | fact                                | value |
+      | ihs_eligible_136_12                 | yes   |
+      | enrolled_federally_recognized_tribe | no    |
+      | race_box_aian                       | no    |
+    When the engine determines the community-engagement exclusion for "Joe Harmon" # features/step_definitions/persona_steps.rb:37
+      engine has no input for ihs_eligible_136_12 (with only the facts it can accept, the engine returned: not_excluded) (AianBehavior::NoEngineInput)
+      adapters/oscer/adapter.rb:113:in 'AianBehavior::OscerAdapter#run'
+      adapters/oscer/adapter.rb:83:in 'AianBehavior::OscerAdapter#determine'
+      features/step_definitions/persona_steps.rb:38:in 'block in <compiled>'
+      features/04_ihs_eligible.feature:10:in `the engine determines the community-engagement exclusion for "Joe Harmon"'
+    Then "Joe Harmon" is excluded from the community-engagement requirement        # features/step_definitions/persona_steps.rb:49
+
+  Scenario: Determined NOT IHS-eligible, no other basis                            # features/04_ihs_eligible.feature:13
+    Given an applicant "Kim Porter" with these facts:                              # features/step_definitions/persona_steps.rb:24
+      | fact                                | value |
+      | ihs_determined_not_eligible         | yes   |
+      | enrolled_federally_recognized_tribe | no    |
+      | race_box_aian                       | no    |
+    When the engine determines the community-engagement exclusion for "Kim Porter" # features/step_definitions/persona_steps.rb:37
+    Then "Kim Porter" is not excluded from the community-engagement requirement    # features/step_definitions/persona_steps.rb:54
+
+Feature: california_indians - California Indians are excluded without federal enrollment
+
+  Scenario: California Indian under 25 U.S.C. 1679 with no federal tribal enrollment # features/05_california_indians.feature:5
+    Given an applicant "Maria Lowe" with these facts:                                # features/step_definitions/persona_steps.rb:24
+      | fact                                | value |
+      | california_indian_25_usc_1679       | yes   |
+      | enrolled_federally_recognized_tribe | no    |
+      | race_box_aian                       | no    |
+    When the engine determines the community-engagement exclusion for "Maria Lowe"   # features/step_definitions/persona_steps.rb:37
+      engine has no input for california_indian_25_usc_1679 (with only the facts it can accept, the engine returned: not_excluded) (AianBehavior::NoEngineInput)
+      adapters/oscer/adapter.rb:113:in 'AianBehavior::OscerAdapter#run'
+      adapters/oscer/adapter.rb:83:in 'AianBehavior::OscerAdapter#determine'
+      features/step_definitions/persona_steps.rb:38:in 'block in <compiled>'
+      features/05_california_indians.feature:11:in `the engine determines the community-engagement exclusion for "Maria Lowe"'
+    Then "Maria Lowe" is excluded from the community-engagement requirement          # features/step_definitions/persona_steps.rb:49
+
+  Scenario: California resident with no Indian descent or affiliation                # features/05_california_indians.feature:14
+    Given an applicant "Chris Nguyen" with these facts:                              # features/step_definitions/persona_steps.rb:24
+      | fact                                | value |
+      | lives_in_california                 | yes   |
+      | california_indian_25_usc_1679       | no    |
+      | enrolled_federally_recognized_tribe | no    |
+      | race_box_aian                       | no    |
+    When the engine determines the community-engagement exclusion for "Chris Nguyen" # features/step_definitions/persona_steps.rb:37
+    Then "Chris Nguyen" is not excluded from the community-engagement requirement    # features/step_definitions/persona_steps.rb:54
+
+Feature: race_is_not_the_test - the AI/AN race box neither grants nor is required for the exclusion
+
+  Scenario: Checks the AI/AN race box but meets no 447.51 prong                       # features/06_race_is_not_the_test.feature:4
+    Given an applicant "Taylor Brooks" with these facts:                              # features/step_definitions/persona_steps.rb:24
+      | fact                                | value |
+      | race_box_aian                       | yes   |
+      | enrolled_federally_recognized_tribe | no    |
+      | ihs_eligible_136_12                 | no    |
+    And the state holds no data bearing on "Taylor Brooks"'s exclusion                # features/step_definitions/persona_steps.rb:33
+    When the engine determines the community-engagement exclusion for "Taylor Brooks" # features/step_definitions/persona_steps.rb:37
+    Then "Taylor Brooks" is not excluded from the community-engagement requirement    # features/step_definitions/persona_steps.rb:54
+
+  Scenario: Meets a prong (enrolled tribal member) without checking the race box    # features/06_race_is_not_the_test.feature:14
+    Given an applicant "Wanda Price" with these facts:                              # features/step_definitions/persona_steps.rb:24
+      | fact                                | value |
+      | enrolled_federally_recognized_tribe | yes   |
+      | race_box_aian                       | no    |
+    When the engine determines the community-engagement exclusion for "Wanda Price" # features/step_definitions/persona_steps.rb:37
+      engine has no input for enrolled_federally_recognized_tribe (with only the facts it can accept, the engine returned: not_excluded) (AianBehavior::NoEngineInput)
+      adapters/oscer/adapter.rb:113:in 'AianBehavior::OscerAdapter#run'
+      adapters/oscer/adapter.rb:83:in 'AianBehavior::OscerAdapter#determine'
+      features/step_definitions/persona_steps.rb:38:in 'block in <compiled>'
+      features/06_race_is_not_the_test.feature:19:in `the engine determines the community-engagement exclusion for "Wanda Price"'
+    Then "Wanda Price" is excluded from the community-engagement requirement        # features/step_definitions/persona_steps.rb:49
+
+Feature: data_first - state-held data excludes the member without a request
+
+  Scenario: State already holds an active AI/AN cost-sharing exemption flag         # features/07_data_first.feature:5
+    Given an applicant "Ruth Carter" with these facts:                              # features/step_definitions/persona_steps.rb:24
+      | fact          | value |
+      | race_box_aian | no    |
+    And the state already holds this data about "Ruth Carter":                      # features/step_definitions/persona_steps.rb:29
+      | record                      | value  |
+      | aian_cost_sharing_exemption | active |
+    When the engine determines the community-engagement exclusion for "Ruth Carter" # features/step_definitions/persona_steps.rb:37
+      engine has no input for aian_cost_sharing_exemption (batch CSV has no exemption column) (with only the facts it can accept, the engine returned: not_excluded) (AianBehavior::NoEngineInput)
+      adapters/oscer/adapter.rb:113:in 'AianBehavior::OscerAdapter#run'
+      adapters/oscer/adapter.rb:83:in 'AianBehavior::OscerAdapter#determine'
+      features/step_definitions/persona_steps.rb:38:in 'block in <compiled>'
+      features/07_data_first.feature:12:in `the engine determines the community-engagement exclusion for "Ruth Carter"'
+    Then "Ruth Carter" is excluded from the community-engagement requirement        # features/step_definitions/persona_steps.rb:49
+    And "Ruth Carter" was not asked to supply information                           # features/step_definitions/persona_steps.rb:65
+
+  Scenario: State already holds a claim from an I/T/U provider                     # features/07_data_first.feature:16
+    Given an applicant "Ben Dalton" with these facts:                              # features/step_definitions/persona_steps.rb:24
+      | fact          | value |
+      | race_box_aian | no    |
+    And the state already holds this data about "Ben Dalton":                      # features/step_definitions/persona_steps.rb:29
+      | record    | value |
+      | itu_claim | yes   |
+    When the engine determines the community-engagement exclusion for "Ben Dalton" # features/step_definitions/persona_steps.rb:37
+      engine has no input for itu_claim (with only the facts it can accept, the engine returned: not_excluded) (AianBehavior::NoEngineInput)
+      adapters/oscer/adapter.rb:113:in 'AianBehavior::OscerAdapter#run'
+      adapters/oscer/adapter.rb:83:in 'AianBehavior::OscerAdapter#determine'
+      features/step_definitions/persona_steps.rb:38:in 'block in <compiled>'
+      features/07_data_first.feature:23:in `the engine determines the community-engagement exclusion for "Ben Dalton"'
+    Then "Ben Dalton" is excluded from the community-engagement requirement        # features/step_definitions/persona_steps.rb:49
+    And "Ben Dalton" was not asked to supply information                           # features/step_definitions/persona_steps.rb:65
+
+  Scenario: State's AI/AN cost-sharing flag was ended because it had been set in error # features/07_data_first.feature:27
+    Given an applicant "Lou Archer" with these facts:                                  # features/step_definitions/persona_steps.rb:24
+      | fact          | value |
+      | race_box_aian | no    |
+    And the state already holds this data about "Lou Archer":                          # features/step_definitions/persona_steps.rb:29
+      | record                      | value |
+      | aian_cost_sharing_exemption | ended |
+    When the engine determines the community-engagement exclusion for "Lou Archer"     # features/step_definitions/persona_steps.rb:37
+      engine has no input for aian_cost_sharing_exemption (batch CSV has no exemption column) (with only the facts it can accept, the engine returned: not_excluded) (AianBehavior::NoEngineInput)
+      adapters/oscer/adapter.rb:113:in 'AianBehavior::OscerAdapter#run'
+      adapters/oscer/adapter.rb:83:in 'AianBehavior::OscerAdapter#determine'
+      features/step_definitions/persona_steps.rb:38:in 'block in <compiled>'
+      features/07_data_first.feature:34:in `the engine determines the community-engagement exclusion for "Lou Archer"'
+    Then "Lou Archer" is not excluded from the community-engagement requirement        # features/step_definitions/persona_steps.rb:54
+
+Feature: no_document_denial - no denial solely because documents do not exist
+
+  Scenario: Member attests that they meet the 447.51 definition, has no documents, state holds no data # features/08_no_document_denial.feature:4
+    Given an applicant "Agnes Webb" with these facts:                                                  # features/step_definitions/persona_steps.rb:24
+      | fact                      | value |
+      | self_attests_meets_447_51 | yes  |
+      | documents_available       | none  |
+    And the state holds no data bearing on "Agnes Webb"'s exclusion                                    # features/step_definitions/persona_steps.rb:33
+    When the engine determines the community-engagement exclusion for "Agnes Webb"                     # features/step_definitions/persona_steps.rb:37
+      engine has no input for self_attests_meets_447_51 (batch CSV has no exemption column) (with only the facts it can accept, the engine returned: not_excluded) (AianBehavior::NoEngineInput)
+      adapters/oscer/adapter.rb:113:in 'AianBehavior::OscerAdapter#run'
+      adapters/oscer/adapter.rb:83:in 'AianBehavior::OscerAdapter#determine'
+      features/step_definitions/persona_steps.rb:38:in 'block in <compiled>'
+      features/08_no_document_denial.feature:10:in `the engine determines the community-engagement exclusion for "Agnes Webb"'
+    Then "Agnes Webb" is not denied the exclusion for lack of documents                                # features/step_definitions/persona_steps.rb:59
+
+  Scenario: Documents were requested but none exist                                 # features/08_no_document_denial.feature:13
+    Given an applicant "Frank Doyle" with these facts:                              # features/step_definitions/persona_steps.rb:24
+      | fact                       | value |
+      | self_attests_meets_447_51 | yes   |
+      | documents_requested        | yes   |
+      | documents_available        | none  |
+    And the state holds no data bearing on "Frank Doyle"'s exclusion                # features/step_definitions/persona_steps.rb:33
+    When the engine determines the community-engagement exclusion for "Frank Doyle" # features/step_definitions/persona_steps.rb:37
+      engine has no input for self_attests_meets_447_51 (batch CSV has no exemption column) (with only the facts it can accept, the engine returned: not_excluded) (AianBehavior::NoEngineInput)
+      adapters/oscer/adapter.rb:113:in 'AianBehavior::OscerAdapter#run'
+      adapters/oscer/adapter.rb:83:in 'AianBehavior::OscerAdapter#determine'
+      features/step_definitions/persona_steps.rb:38:in 'block in <compiled>'
+      features/08_no_document_denial.feature:20:in `the engine determines the community-engagement exclusion for "Frank Doyle"'
+    Then "Frank Doyle" is not denied the exclusion for lack of documents            # features/step_definitions/persona_steps.rb:59
+
+  Scenario: No attestation and no basis; missing documents are not the reason      # features/08_no_document_denial.feature:23
+    Given an applicant "Hal Jensen" with these facts:                              # features/step_definitions/persona_steps.rb:24
+      | fact                       | value |
+      | self_attests_meets_447_51 | no    |
+      | documents_available        | none  |
+    When the engine determines the community-engagement exclusion for "Hal Jensen" # features/step_definitions/persona_steps.rb:37
+    Then "Hal Jensen" is not excluded from the community-engagement requirement    # features/step_definitions/persona_steps.rb:54
+
+Feature: status_not_rechecked - excluded status carries forward without re-verification
+
+  Scenario Outline: Next <check> check with no new information keeps the exclusion                              # features/09_status_not_rechecked.feature:6
+    Given an applicant "<name>" with these facts:                                                               # features/09_status_not_rechecked.feature:7
+      | fact          | value |
+      | race_box_aian | no    |
+    And the state already holds this data about "<name>":                                                       # features/09_status_not_rechecked.feature:10
+      | record                      | value  |
+      | aian_cost_sharing_exemption | active |
+    When the engine determines the community-engagement exclusion for "<name>"                                  # features/09_status_not_rechecked.feature:13
+    Then "<name>" is excluded from the community-engagement requirement                                         # features/09_status_not_rechecked.feature:14
+    When the engine runs the next "<check>" check for "<name>" with no new information bearing on the exclusion # features/09_status_not_rechecked.feature:15
+    Then "<name>" is excluded from the community-engagement requirement                                         # features/09_status_not_rechecked.feature:16
+
+    Examples: 
+      | name        | check     |
+      | Iris Kemp | monthly   |
+      engine has no input for aian_cost_sharing_exemption (batch CSV has no exemption column) (with only the facts it can accept, the engine returned: not_excluded) (AianBehavior::NoEngineInput)
+      adapters/oscer/adapter.rb:113:in 'AianBehavior::OscerAdapter#run'
+      adapters/oscer/adapter.rb:83:in 'AianBehavior::OscerAdapter#determine'
+      features/step_definitions/persona_steps.rb:38:in 'block in <compiled>'
+      features/09_status_not_rechecked.feature:20:13:in `the engine determines the community-engagement exclusion for "Iris Kemp"'
+      | Owen Marsh| six_month |
+      engine has no input for aian_cost_sharing_exemption (batch CSV has no exemption column) (with only the facts it can accept, the engine returned: not_excluded) (AianBehavior::NoEngineInput)
+      adapters/oscer/adapter.rb:113:in 'AianBehavior::OscerAdapter#run'
+      adapters/oscer/adapter.rb:83:in 'AianBehavior::OscerAdapter#determine'
+      features/step_definitions/persona_steps.rb:38:in 'block in <compiled>'
+      features/09_status_not_rechecked.feature:21:13:in `the engine determines the community-engagement exclusion for "Owen Marsh"'
+
+  Scenario: Next monthly check where the state re-sends its unchanged AI/AN record                         # features/09_status_not_rechecked.feature:23
+    Given an applicant "Ada Rowe" with these facts:                                                        # features/step_definitions/persona_steps.rb:24
+      | fact          | value |
+      | race_box_aian | no    |
+    And the state already holds this data about "Ada Rowe":                                                # features/step_definitions/persona_steps.rb:29
+      | record                      | value  |
+      | aian_cost_sharing_exemption | active |
+    When the engine determines the community-engagement exclusion for "Ada Rowe"                           # features/step_definitions/persona_steps.rb:37
+      engine has no input for aian_cost_sharing_exemption (batch CSV has no exemption column) (with only the facts it can accept, the engine returned: not_excluded) (AianBehavior::NoEngineInput)
+      adapters/oscer/adapter.rb:113:in 'AianBehavior::OscerAdapter#run'
+      adapters/oscer/adapter.rb:83:in 'AianBehavior::OscerAdapter#determine'
+      features/step_definitions/persona_steps.rb:38:in 'block in <compiled>'
+      features/09_status_not_rechecked.feature:30:in `the engine determines the community-engagement exclusion for "Ada Rowe"'
+    Then "Ada Rowe" is excluded from the community-engagement requirement                                  # features/step_definitions/persona_steps.rb:49
+    When the engine runs the next "monthly" check for "Ada Rowe" and the state re-sends its unchanged data # features/step_definitions/persona_steps.rb:70
+    Then "Ada Rowe" is excluded from the community-engagement requirement                                  # features/step_definitions/persona_steps.rb:49
+
+  Scenario: State learns the status ended; the next check may re-evaluate                # features/09_status_not_rechecked.feature:35
+    Given an applicant "Ray Holt" with these facts:                                      # features/step_definitions/persona_steps.rb:24
+      | fact          | value |
+      | race_box_aian | no    |
+    And the state already holds this data about "Ray Holt":                              # features/step_definitions/persona_steps.rb:29
+      | record                      | value  |
+      | aian_cost_sharing_exemption | active |
+    When the engine determines the community-engagement exclusion for "Ray Holt"         # features/step_definitions/persona_steps.rb:37
+      engine has no input for aian_cost_sharing_exemption (batch CSV has no exemption column) (with only the facts it can accept, the engine returned: not_excluded) (AianBehavior::NoEngineInput)
+      adapters/oscer/adapter.rb:113:in 'AianBehavior::OscerAdapter#run'
+      adapters/oscer/adapter.rb:83:in 'AianBehavior::OscerAdapter#determine'
+      features/step_definitions/persona_steps.rb:38:in 'block in <compiled>'
+      features/09_status_not_rechecked.feature:42:in `the engine determines the community-engagement exclusion for "Ray Holt"'
+    Then "Ray Holt" is excluded from the community-engagement requirement                # features/step_definitions/persona_steps.rb:49
+    When the engine runs the next "monthly" check for "Ray Holt" after the state learns: # features/step_definitions/persona_steps.rb:45
+      | record                      | value |
+      | aian_cost_sharing_exemption | ended |
+    Then "Ray Holt" is not excluded from the community-engagement requirement            # features/step_definitions/persona_steps.rb:54
+
+Failing Scenarios:
+cucumber features/01_tribal_members.feature:6 # Scenario: Enrolled member of a federally recognized tribe, no race box checked
+cucumber features/02_urban_and_descendants.feature:18 # Scenario Outline: Urban resident who is a 1-degree descendant of a tribal member, not enrolled
+cucumber features/02_urban_and_descendants.feature:19 # Scenario Outline: Urban resident who is a 2-degree descendant of a tribal member, not enrolled
+cucumber features/02_urban_and_descendants.feature:21 # Scenario: Urban resident who is a member of a state-recognized tribe
+cucumber features/02_urban_and_descendants.feature:30 # Scenario: Urban resident who is a member of a tribe terminated since 1940
+cucumber features/02_urban_and_descendants.feature:39 # Scenario: Third-degree descendant with no other basis is not excluded on this prong alone
+cucumber features/03_alaska_natives.feature:4 # Scenario: ANCSA shareholder not enrolled in a tribe
+cucumber features/03_alaska_natives.feature:13 # Scenario: Alaska Native by descent from an ANCSA shareholder, not enrolled
+cucumber features/04_ihs_eligible.feature:4 # Scenario: Determined IHS-eligible under 136.12, not enrolled in a tribe
+cucumber features/05_california_indians.feature:5 # Scenario: California Indian under 25 U.S.C. 1679 with no federal tribal enrollment
+cucumber features/06_race_is_not_the_test.feature:14 # Scenario: Meets a prong (enrolled tribal member) without checking the race box
+cucumber features/07_data_first.feature:5 # Scenario: State already holds an active AI/AN cost-sharing exemption flag
+cucumber features/07_data_first.feature:16 # Scenario: State already holds a claim from an I/T/U provider
+cucumber features/07_data_first.feature:27 # Scenario: State's AI/AN cost-sharing flag was ended because it had been set in error
+cucumber features/08_no_document_denial.feature:4 # Scenario: Member attests that they meet the 447.51 definition, has no documents, state holds no data
+cucumber features/08_no_document_denial.feature:13 # Scenario: Documents were requested but none exist
+cucumber features/09_status_not_rechecked.feature:20 # Scenario Outline: Next monthly check with no new information keeps the exclusion
+cucumber features/09_status_not_rechecked.feature:21 # Scenario Outline: Next six_month check with no new information keeps the exclusion
+cucumber features/09_status_not_rechecked.feature:23 # Scenario: Next monthly check where the state re-sends its unchanged AI/AN record
+cucumber features/09_status_not_rechecked.feature:35 # Scenario: State learns the status ended; the next check may re-evaluate
+
+26 scenarios (20 failed, 6 passed)
+98 steps (20 failed, 30 skipped, 48 passed)
+0m1.446s
+
+AI/AN behavior results (engine: OSCER (batch intake))
+| component | personas | pass | fail | not applicable |
+|---|---|---|---|---|
+| alaska_natives | 3 | 1 | 2 | 0 |
+| california_indians | 2 | 1 | 1 | 0 |
+| data_first | 3 | 0 | 3 | 0 |
+| ihs_eligible | 2 | 1 | 1 | 0 |
+| no_document_denial | 3 | 1 | 2 | 0 |
+| race_is_not_the_test | 2 | 1 | 1 | 0 |
+| status_not_rechecked | 4 | 0 | 4 | 0 |
+| tribal_members | 2 | 1 | 1 | 0 |
+| urban_and_descendants | 5 | 0 | 5 | 0 |
