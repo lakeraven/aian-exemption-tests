@@ -77,8 +77,8 @@ module AianBehavior
       member_state_recognized_tribe
       member_tribe_terminated_since_1940
       descendant_degree_of_tribal_member
-      alaska_native_ancsa_shareholder
-      alaska_native_descendant_of_ancsa_shareholder
+      alaska_native
+      ancsa_shareholder
       ihs_eligible_136_12
       california_indian_25_usc_1679
     ].freeze
@@ -91,11 +91,13 @@ module AianBehavior
 
     Handle = Struct.new(:label, :facts, :state_data, :member_id, :case_number, :application_date, :certification, keyword_init: true)
 
-    def initialize(channel: ENV.fetch("OSCER_CHANNEL", "api"))
+    def initialize(channel: ENV.fetch("OSCER_CHANNEL", "api"), state_layer: ENV["OSCER_STATE_LAYER"] == "1")
       @channel = channel
+      @state_layer = state_layer
+      raise ArgumentError, "OSCER_STATE_LAYER needs the api channel: batch intake has no exemption input" if state_layer && channel != "api"
     end
 
-    def name = "OSCER (#{@channel} intake)"
+    def name = "OSCER (#{@channel} intake#{@state_layer ? ', with a state layer' : ''})"
 
     def reset!
       # Each scenario gets fresh rows. The suite has proved this is the run's
@@ -156,9 +158,11 @@ module AianBehavior
     end
 
     def missing_inputs(facts, state_data)
-      missing = facts.select { |k, v| NO_INPUT_FACTS.include?(k) && AianBehavior.truthy?(v) }.keys
+      missing = @state_layer ? [] : facts.select { |k, v| NO_INPUT_FACTS.include?(k) && AianBehavior.truthy?(v) }.keys
       unknown = facts.keys - NO_INPUT_FACTS - DROPPABLE_FACTS - %w[race_box_aian self_attests_meets_447_51 documents_requested]
       raise ArgumentError, "fact(s) not in the vocabulary: #{unknown.join(', ')}" if unknown.any?
+
+      return missing if @state_layer
 
       missing + state_data.select { |k, v| NO_INPUT_STATE_DATA.include?(k) && AianBehavior.truthy?(v) }.keys
     end
@@ -200,6 +204,18 @@ module AianBehavior
         data[:exemptions] << { type: AIAN_EXEMPTION_TYPE, value: true, verification_status: status }
       end
 
+      # OSCER_STATE_LAYER=1 only: stand in for the state's own integration layer,
+      # which applies the 447.51 definition before calling OSCER and sends the
+      # conclusion as a verified exemption. This is the one place the adapter
+      # decides, and only in this mode; the default run never does.
+      if @state_layer && state_layer_finds_indian?(facts)
+        data[:exemptions] << { type: AIAN_EXEMPTION_TYPE, value: true, verification_status: "verified" }
+      elsif @state_layer && state_layer_has_lead?(facts, state_data)
+        # A lead (a provider claim, ANCSA shareholding) is not proof, so the
+        # state layer sends the claim as pending verification.
+        data[:exemptions] << { type: AIAN_EXEMPTION_TYPE, value: true, verification_status: "pending" }
+      end
+
       # The agency's existing 447.56 AI/AN cost-sharing determination is carried in
       # OSCER's only AI/AN field: a verified american_indian_or_alaska_native exemption.
       case state_data["aian_cost_sharing_exemption"].to_s.downcase
@@ -209,6 +225,22 @@ module AianBehavior
         data[:exemptions] << { type: AIAN_EXEMPTION_TYPE, value: false, verification_status: "verified" }
       end
       data
+    end
+
+    # 447.51 routes as the state layer would apply them. A third-degree
+    # descendant with no other basis is not Indian on the urban prong.
+    def state_layer_finds_indian?(facts)
+      t = ->(k) { AianBehavior.truthy?(facts[k]) }
+      degree = facts["descendant_degree_of_tribal_member"].to_s
+      urban = t["urban_center_resident"] &&
+              (t["member_state_recognized_tribe"] || t["member_tribe_terminated_since_1940"] || %w[1 2].include?(degree))
+      t["enrolled_federally_recognized_tribe"] || urban ||
+        t["alaska_native"] ||
+        t["ihs_eligible_136_12"] || t["california_indian_25_usc_1679"]
+    end
+
+    def state_layer_has_lead?(facts, state_data)
+      AianBehavior.truthy?(facts["ancsa_shareholder"]) || AianBehavior.truthy?(state_data["itu_claim"])
     end
 
     # --- Batch channel -----------------------------------------------------

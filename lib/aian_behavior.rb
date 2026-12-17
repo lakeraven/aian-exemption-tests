@@ -70,8 +70,8 @@ module AianBehavior
     "member_state_recognized_tribe" => "447.51 Indian (2): member of a state-recognized tribe or group",
     "member_tribe_terminated_since_1940" => "447.51 Indian (2): member of a tribe terminated since 1940",
     "descendant_degree_of_tribal_member" => "447.51 Indian (2): 1st/2nd-degree descendant of a tribal member (integer degree)",
-    "alaska_native_ancsa_shareholder" => "447.51 Indian (2)/(4): Eskimo, Aleut or other Alaska Native (ANCSA shareholder)",
-    "alaska_native_descendant_of_ancsa_shareholder" => "447.51 Indian (2)/(4): Alaska Native by descent from an ANCSA shareholder",
+    "alaska_native" => "447.51 Indian (4): an Eskimo, Aleut or other Alaska Native, whom HHS considers an Indian for Indian health care",
+    "ancsa_shareholder" => "Holds shares in an ANCSA corporation. Not a 447.51 route on its own (447.51 never mentions ANCSA, and shares can be inherited); a lead to confirm",
     "ihs_eligible_136_12" => "447.51 lead-in: determined eligible as an Indian under 42 CFR 136.12",
     "ihs_determined_not_eligible" => "Negative IHS determination under 136.12",
     "california_indian_25_usc_1679" => "447.51 Indian (4): California Indian eligible under 25 U.S.C. 1679",
@@ -83,7 +83,7 @@ module AianBehavior
 
   STATE_DATA = {
     "aian_cost_sharing_exemption" => "Agency's existing 447.56 AI/AN cost-sharing exemption flag (active|ended)",
-    "itu_claim" => "Agency holds a paid claim from an IHS, tribal or urban Indian (I/T/U) provider"
+    "itu_claim" => "Agency holds a paid claim from an IHS, tribal or urban Indian (I/T/U) provider. A lead, not proof: 447.56 covers an Indian who received such care, and these providers also serve people who are not Indian"
   }.freeze
 
   def self.truthy?(value)
