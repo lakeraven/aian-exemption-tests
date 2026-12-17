@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.1
+
+- The OSCER adapter README says how to check out OSCER at the published commit, and correctly describes the per-run database (#8).
+
 ## 1.1
 
 - **A claim from an IHS, tribal or urban Indian provider is a lead, not proof.** 42 CFR 447.56 covers "an Indian who ... has received" care from an Indian health care provider, and those providers also serve people who are not Indian. With only a claim, the expected outcome is now pending, with the member asked for information, not excluded (`07_data_first`).
