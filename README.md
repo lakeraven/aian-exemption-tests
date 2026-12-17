@@ -64,7 +64,7 @@ Nothing else in the suite changes. The registry finds the adapter by directory n
 
 ### The adapter contract
 
-The adapter turns persona facts into the engine's own input, runs the engine's own determination, and reports what the engine decided. **It must not decide the outcome itself.**
+The adapter turns persona facts into the engine's own input, runs the engine's own determination, and reports what the engine decided. **It must not decide the outcome itself.** The one exception is a clearly labelled stand-in mode, such as the OSCER adapter's state-layer run, which plays the part of the state's own systems for an engine built to receive the state's conclusion.
 
 **Test environments only.** The suite submits its synthetic people through the engine's real intake and clears its data between cases, so it must never reach production. Every adapter inherits from the abstract `AianBehavior::Adapter` and must implement `self.assert_safe_environment!`: positive proof that it is connected to a throwaway environment its runner created, not just a name check. The default refuses, so an adapter that has not written this check cannot run. The suite calls it before the first scenario and before every reset, and refuses outright if a common environment variable says production. At boot, `check_contract!` lists any required method an adapter is missing. The OSCER adapter's README describes its proof.
 

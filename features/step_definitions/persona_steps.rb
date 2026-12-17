@@ -72,3 +72,16 @@ end
 When("the engine runs the next {string} check for {string} and the state re-sends its unchanged data") do |kind, label|
   persona(label)[:result] = AIAN_ADAPTER.next_check(handle_for(label), kind.to_sym, state_data_update: persona(label)[:state_data])
 end
+
+# A lead (a provider claim, ANCSA shareholding) is not proof. The engine should
+# neither exempt on it alone nor decide the person is subject to the
+# requirement; it should hold the case open and ask.
+Then("the outcome for {string} is pending") do |label|
+  r = result_for(label)
+  expect(r.outcome).to eq(:pending), "expected pending, engine returned #{r.outcome} (#{r.detail})"
+end
+
+Then("{string} was asked to supply information") do |label|
+  r = result_for(label)
+  expect(r.member_asked).to be(true), "engine did not ask the member for information (#{r.detail})"
+end

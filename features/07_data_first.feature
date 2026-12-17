@@ -16,7 +16,10 @@ Feature: data_first - state-held data excludes the member without a request
     Then "Ruth Carter" is excluded from the community-engagement requirement
     And "Ruth Carter" was not asked to supply information
 
-  Scenario: State already holds a claim from an I/T/U provider
+  # 447.56(a)(1)(x) covers "an Indian who ... has received" care from an Indian
+  # health care provider, and those providers also serve people who are not
+  # Indian. A claim alone is a lead: the state asks, and does not refuse.
+  Scenario: State holds only a claim from an I/T/U provider, a lead to confirm
     Given an applicant "Ben Dalton" with these facts:
       | fact          | value |
       | race_box_aian | no    |
@@ -24,8 +27,8 @@ Feature: data_first - state-held data excludes the member without a request
       | record    | value |
       | itu_claim | yes   |
     When the engine determines the community-engagement exclusion for "Ben Dalton"
-    Then "Ben Dalton" is excluded from the community-engagement requirement
-    And "Ben Dalton" was not asked to supply information
+    Then the outcome for "Ben Dalton" is pending
+    And "Ben Dalton" was asked to supply information
 
   Scenario: State's AI/AN cost-sharing flag was ended because it had been set in error
     Given an applicant "Lou Archer" with these facts:
