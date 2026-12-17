@@ -23,12 +23,15 @@ OSCER_APP="$(cd "$OSCER_APP" && pwd)"
 WORK="${WORK:-${XDG_CACHE_HOME:-$HOME/.cache}/aian-behavior-oscer}"
 DB_USER="${AIAN_DB_USER:-aian_behavior}"
 DB_PASS="${AIAN_DB_PASS:-$(openssl rand -hex 16)}"
-DB_NAME="${AIAN_DB_NAME:-aian_oscer_behavior_test}"
+# A new database for every run, named at random, holding a random token the
+# adapter must find before it touches anything. It is dropped when the run ends.
+RUN_TOKEN="$(openssl rand -hex 16)"
+DB_NAME="aian_suite_$(openssl rand -hex 6)"
 
 # These are interpolated into SQL, so only plain identifiers and an
 # alphanumeric password are accepted.
 [[ "$DB_USER" =~ ^[a-z_][a-z0-9_]*$ && "$DB_NAME" =~ ^[a-z_][a-z0-9_]*$ ]] \
-  || { echo "AIAN_DB_USER and AIAN_DB_NAME must match [a-z_][a-z0-9_]*" >&2; exit 2; }
+  || { echo "AIAN_DB_USER must match [a-z_][a-z0-9_]*" >&2; exit 2; }
 [[ "$DB_PASS" =~ ^[A-Za-z0-9]+$ ]] || { echo "AIAN_DB_PASS must be alphanumeric" >&2; exit 2; }
 
 # The Gemfile in $WORK is Ruby that bundler executes, so $WORK must be a real
@@ -45,6 +48,7 @@ export BUNDLE_GEMFILE="$WORK/Gemfile"
 export BUNDLE_WITHOUT="production"
 export OSCER_APP
 export RAILS_ENV=test
+export AIAN_DB_NAME="$DB_NAME" AIAN_RUN_TOKEN="$RUN_TOKEN"
 # The password reaches libpq through PGPASSWORD (exported after the role is
 # set up), never through the URL or a command line.
 export DATABASE_URL="postgres://${DB_USER}@127.0.0.1:5432/${DB_NAME}"
@@ -67,6 +71,8 @@ as_pg() {
   elif [ "$(id -u)" = 0 ]; then su postgres -c "$1"
   else sudo -u postgres sh -c "$1"; fi
 }
+# Drop this run's database however the run ends, including on error.
+trap 'as_pg "psql -c \"DROP DATABASE IF EXISTS ${DB_NAME}\"" >/dev/null 2>&1 || true' EXIT
 # Least privilege: the suite only needs to create and load its own database
 # (OSCER's schema enables plpgsql only), so the role gets CREATEDB and nothing
 # more. The password is random per run unless AIAN_DB_PASS is set, so an
@@ -85,6 +91,10 @@ export PGPASSWORD="$DB_PASS"
 
 cd "$OSCER_APP"
 bundle exec ruby bin/rails db:create db:schema:load >/dev/null
+psql -q -v ON_ERROR_STOP=1 "postgres://${DB_USER}@127.0.0.1:5432/${DB_NAME}" >/dev/null <<SQL
+CREATE TABLE aian_suite_marker (token text NOT NULL);
+INSERT INTO aian_suite_marker (token) VALUES ('${RUN_TOKEN}');
+SQL
 
 # --- Cucumber -------------------------------------------------------------
 # Feature paths given on the command line are resolved from where you ran the
@@ -108,8 +118,7 @@ bundle exec ruby "$CUCUMBER_BIN" \
 RC=$?
 set -e
 
-# AIAN_DB_CLEANUP=1: drop the test database and the role when the run ends, so
-# nothing from the harness is left on the Postgres server.
+# The EXIT trap drops the run's database. AIAN_DB_CLEANUP=1 also drops the role.
 if [ -n "${AIAN_DB_CLEANUP:-}" ]; then
   as_pg "psql -c \"DROP DATABASE IF EXISTS ${DB_NAME}\"" >/dev/null || true
   as_pg "psql -c \"DROP ROLE IF EXISTS ${DB_USER}\"" >/dev/null || true
