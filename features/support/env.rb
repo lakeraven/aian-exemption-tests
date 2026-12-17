@@ -13,10 +13,16 @@ engine = ENV.fetch("AIAN_ENGINE") do
   raise "Set AIAN_ENGINE to one of: #{AianBehavior.available_engines.join(", ")}"
 end
 adapter_class = AianBehavior.adapter_class(engine)
+adapter_class.check_contract!
+AianBehavior.refuse_production_env!
 adapter_class.boot!(ENV)
+adapter_class.assert_safe_environment!
 AIAN_ADAPTER = adapter_class.new
 
 Before do
+  # Checked again before every reset!, which deletes data.
+  AianBehavior.refuse_production_env!
+  AIAN_ADAPTER.class.assert_safe_environment!
   AIAN_ADAPTER.reset!
 end
 

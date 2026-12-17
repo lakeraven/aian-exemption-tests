@@ -22,8 +22,26 @@ Settings:
 | `OSCER_CHANNEL` | `api` (default) or `batch`. |
 | `WORK` | Where the runner bundle is built. Default `${XDG_CACHE_HOME:-~/.cache}/aian-behavior-oscer`. It must be a directory you own; the runner sets it to mode 700. |
 | `AIAN_PG_AS_SELF=1` | Run `psql` as the current user rather than as `postgres` (Homebrew Postgres on macOS). Set `PGDATABASE=postgres` with it if your user has no database of its own. |
-| `AIAN_DB_CLEANUP=1` | Drop the test database and role when the run ends. |
+| `AIAN_DB_CLEANUP=1` | Also drop the database role when the run ends (the run's database is always dropped). |
 | `OSCER_KEEP_RUBY_PIN=1` | Keep OSCER's `ruby` version pin. By default the runner relaxes it so the app boots on a nearby Ruby. |
+
+## Safety
+
+The suite submits its synthetic people through OSCER's real intake and deletes OSCER's case data between scenarios. It is built so that it cannot do either anywhere but a database it created itself, moments earlier [V]:
+
+1. `run.sh` creates a new database for every run, with a random name (`aian_suite_<random>`), and stores a random one-time token in it. The database is dropped when the run ends, including when the run fails.
+2. The suite refuses to start if `RAILS_ENV`, `RACK_ENV`, `APP_ENV`, `NODE_ENV` or `ENVIRONMENT` says production.
+3. Before booting any scenario and again before every reset, the suite asks the adapter to prove it is safe. The adapter refuses unless all of these hold:
+   - Rails is in the test environment;
+   - the database is on this machine;
+   - the database has this run's random name;
+   - the database holds this run's token.
+
+   A production database cannot hold a token generated for this run.
+4. Outgoing mail is switched off inside the process, whatever OSCER's own configuration says.
+5. Started any way other than `bin/run`, the adapter has no run token and refuses to boot.
+
+The only way around these checks is to edit the suite's code.
 
 What `run.sh` does:
 

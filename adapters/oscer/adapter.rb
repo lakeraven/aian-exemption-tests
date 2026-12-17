@@ -24,9 +24,45 @@ module AianBehavior
     # suite's adapter is loaded by path; nothing is copied into OSCER.
     def self.boot!(env)
       app = env.fetch("OSCER_APP") { raise "OSCER_APP must point at oscer/reporting-app" }
-      ENV["RAILS_ENV"] ||= "test"
+      unless env.fetch("RAILS_ENV", "test") == "test"
+        raise UnsafeEnvironment, "Refusing to run: RAILS_ENV is #{env['RAILS_ENV'].inspect}; the suite only runs in test."
+      end
+      unless env["AIAN_RUN_TOKEN"].to_s.match?(/\A\h{32}\z/) && env["AIAN_DB_NAME"].to_s.start_with?(DB_PREFIX)
+        raise UnsafeEnvironment, "Refusing to run: start the suite with bin/run, which creates its own throwaway database."
+      end
+
+      ENV["RAILS_ENV"] = "test"
       require File.join(app, "config/environment")
       require "factory_bot_rails" # OSCER's own factories, used for neutral defaults only
+      # No mail leaves the process, whatever OSCER's configuration says.
+      ActionMailer::Base.delivery_method = :test
+      ActionMailer::Base.perform_deliveries = false
+    end
+
+    DB_PREFIX = "aian_suite_"
+    LOOPBACK = [ nil, "", "localhost", "127.0.0.1", "::1" ].freeze
+
+    # Positive proof that this is the database run.sh created moments ago:
+    # Rails test environment, a database on this machine, the run's random
+    # database name, and the run's random token stored inside it. A
+    # production database cannot pass, because it does not hold this run's token.
+    def self.assert_safe_environment!
+      cfg = ActiveRecord::Base.connection_db_config
+      problems = []
+      problems << "Rails environment is #{Rails.env}, not test" unless Rails.env.test?
+      problems << "database host #{cfg.host.inspect} is not this machine" unless LOOPBACK.include?(cfg.host)
+      problems << "database #{cfg.database.inspect} is not this run's (#{ENV['AIAN_DB_NAME']})" unless
+        cfg.database == ENV["AIAN_DB_NAME"] && cfg.database.to_s.start_with?(DB_PREFIX)
+      problems << "outgoing mail is enabled" if ActionMailer::Base.perform_deliveries
+      if problems.empty?
+        conn = ActiveRecord::Base.connection
+        token = conn.table_exists?("aian_suite_marker") &&
+                conn.select_value("SELECT token FROM aian_suite_marker LIMIT 1")
+        problems << "the database does not hold this run's token" unless token.present? && token == ENV["AIAN_RUN_TOKEN"]
+      end
+      return if problems.empty?
+
+      raise UnsafeEnvironment, "Refusing to run: #{problems.join('; ')}."
     end
 
     AIAN_RACE = "american_indian_or_alaska_native"
@@ -62,7 +98,9 @@ module AianBehavior
     def name = "OSCER (#{@channel} intake)"
 
     def reset!
-      # Each scenario gets fresh rows; DB is the throwaway test DB the runner made.
+      # Each scenario gets fresh rows. The suite has proved this is the run's
+      # own throwaway database; prove it again right before deleting anything.
+      self.class.assert_safe_environment!
       [ Determination, Strata::Task, CertificationCase, CertificationOrigin, ExternalActivity, Certification ].each do |model|
         model.delete_all if model.table_exists?
       rescue NameError

@@ -24,6 +24,23 @@ module AianBehavior
     end
   end
 
+  # Raised when the suite cannot prove it is in a throwaway test environment.
+  class UnsafeEnvironment < StandardError; end
+
+  # Values of the usual environment variables that mean "this is production".
+  PRODUCTION_MARKERS = %w[production prod live].freeze
+
+  # Refuse outright if any common environment variable says production,
+  # whatever the adapter says.
+  def self.refuse_production_env!(env = ENV)
+    hits = %w[RAILS_ENV RACK_ENV APP_ENV NODE_ENV ENVIRONMENT].select do |k|
+      PRODUCTION_MARKERS.include?(env[k].to_s.strip.downcase)
+    end
+    return if hits.empty?
+
+    raise UnsafeEnvironment, "Refusing to run: #{hits.map { |k| "#{k}=#{env[k]}" }.join(', ')}. The suite never runs against production."
+  end
+
   # Raised when a component does not apply to the engine. A step that rescues it
   # skips the scenario, and the results table counts it as not applicable.
   class NotApplicable < StandardError; end
@@ -74,7 +91,24 @@ module AianBehavior
   end
 
   # Base class. Subclasses implement the methods that raise NotImplementedError.
+  # Raised at boot when an adapter does not implement the whole contract.
+  class IncompleteAdapter < StandardError; end
+
+  # The abstract base class every adapter inherits from. Each method below
+  # either has a safe default or raises NotImplementedError; check_contract!
+  # runs at boot so a missing method fails at once, with the full list,
+  # instead of partway through a run.
   class Adapter
+    REQUIRED_INSTANCE_METHODS = %i[name reset! applicant determine next_check].freeze
+    REQUIRED_CLASS_METHODS = %i[assert_safe_environment!].freeze
+
+    def self.check_contract!
+      missing = REQUIRED_INSTANCE_METHODS.reject { |m| instance_method(m).owner != Adapter } .map { |m| "##{m}" } +
+                REQUIRED_CLASS_METHODS.reject { |m| method(m).owner != Adapter.singleton_class }.map { |m| ".#{m}" }
+      return if missing.empty?
+
+      raise IncompleteAdapter, "#{name} must implement: #{missing.join(', ')} (see lib/aian_behavior.rb)"
+    end
     # Boot the engine under test. Called once, before any scenario, with the
     # process environment. An adapter that needs to load an application, open
     # a connection or read engine-specific settings does it here and raises
@@ -84,7 +118,18 @@ module AianBehavior
     # Engine name for reports.
     def name = raise(NotImplementedError)
 
-    # Clear all engine state between scenarios.
+    # Prove that this run is connected only to a throwaway test environment
+    # that the runner created, and raise if not. The suite submits synthetic
+    # people through the engine's real intake and reset! clears data, so the
+    # suite calls this before booting any scenario and before every reset!.
+    # The default refuses: an adapter that has not written this check cannot run.
+    def self.assert_safe_environment!
+      raise UnsafeEnvironment, "#{name} does not prove it is running in a throwaway test environment " \
+                               "(implement self.assert_safe_environment!)"
+    end
+
+    # Clear all engine state between scenarios. Only ever called after
+    # assert_safe_environment! has passed.
     def reset! = raise(NotImplementedError)
 
     # Register an applicant. Returns an opaque handle.

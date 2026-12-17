@@ -19,7 +19,14 @@ module AianBehavior
 
     def name = "Example engine"
 
+    # Until you replace this, the suite refuses to run your adapter. Prove,
+    # positively, that you are connected to a throwaway test environment your
+    # runner created (see the OSCER adapter's run token), and raise
+    # AianBehavior::UnsafeEnvironment otherwise. Checking a name is not enough.
+    # def self.assert_safe_environment!; end
+
     # Remove every applicant and determination the previous scenario created.
+    # The suite has already called assert_safe_environment! when this runs.
     def reset!; end
 
     # facts and state_data use the vocabulary in lib/aian_behavior.rb
