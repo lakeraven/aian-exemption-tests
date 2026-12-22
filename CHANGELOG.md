@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.2
+
+- Documentation only; no scenario or expected outcome changed. The README says how to report a wrong or missing case, lists what the suite does not test (including route (3), #6), gives the real clone command and the Ruby versions the OSCER runs were checked on, and states that personas are invented and real data never goes in. `results/README.md` maps each results file to its command and counts passes by expected outcome.
+
 ## 1.1.1
 
 - The OSCER adapter README says how to check out OSCER at the published commit, and correctly describes the per-run database (#8).
