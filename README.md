@@ -18,19 +18,20 @@ This suite checks whether an eligibility rules engine applies that exclusion cor
 | `08_no_document_denial` | No denial solely because documents do not exist | 435.557(b)(2)(iii)(B) |
 | `09_status_not_rechecked` | An exclusion carries forward to the next check unless the state has information it changed | 435.557(d)(4) |
 
-Every feature has both an exclude case and a do-not-exclude case, so an engine that excludes everyone fails as surely as one that excludes no one.
+Every feature has at least one person the engine must not exclude, beside the people it must exclude or hold open, so an engine that excludes everyone fails as surely as one that excludes no one.
 
-All personas are invented. Names were chosen to carry no tribal, ethnic or place association.
+**Invented people only.** Every persona is invented, and names were chosen to carry no tribal, ethnic or place association. Never add a real person, a real tribe, clinic or program, or any real record to a scenario, a fixture or a results file.
 
 ## Quick start
 
-You need Ruby 3.3 or later with bundler.
+You need Ruby 3.3 or later with bundler. The OSCER runs have been checked on Ruby 3.3 and 4.0. The OSCER adapter also needs PostgreSQL and a clone of OSCER; see [`adapters/oscer/README.md`](adapters/oscer/README.md).
 
 ```bash
-git clone <this repository> && cd <it>
+git clone https://github.com/lakeraven/aian-exemption-tests && cd aian-exemption-tests
 bundle install
 bin/run                                          # lists the engines that have adapters
-bin/run oscer                                    # whole suite against OSCER (see adapters/oscer/README.md)
+export OSCER_APP=/path/to/oscer/reporting-app
+bin/run oscer                                    # whole suite against OSCER
 bin/run oscer features/07_data_first.feature     # one feature
 ```
 
@@ -94,7 +95,24 @@ The full fact vocabulary, with the legal basis each fact stands for, is `PERSON_
 
 A pass on a do-not-exclude scenario can be an engine's default outcome rather than evidence that it applies 447.51. Each engine README says which passes are which.
 
-The suite tests whether an engine *can* reach the right outcome from the facts. It does not test where a state gets those facts, and it does not test the notices a member receives.
+The suite tests whether an engine *can* reach the right outcome from the facts. It does not test:
+
+- where a state gets those facts, or whether its data sources are right;
+- the notices a member receives, or what staff see;
+- route (3) of 447.51, a person the Secretary of the Interior considers an Indian, which has no scenario yet ([#6](https://github.com/lakeraven/aian-exemption-tests/issues/6));
+- any state's deployed or configured system, unless you run it there yourself.
+
+The scenarios are our reading of the regulations, not CMS guidance. Decide with your own counsel what counts as passing.
+
+## Reporting a wrong or missing case
+
+If a scenario reads the rule wrongly, or a person the rule covers has no scenario, [open an issue](https://github.com/lakeraven/aian-exemption-tests/issues/new). Say:
+
+1. which feature and scenario (file and line), or which kind of person is missing;
+2. the regulation or statute text you read differently, with its citation;
+3. the outcome you expect: excluded, not excluded, or pending with the member asked.
+
+Describe invented people only. Never put a real person's details, or a real case, in an issue. A change to an expected outcome is recorded in [`CHANGELOG.md`](CHANGELOG.md) with its reason, and published results are re-run.
 
 ## License
 

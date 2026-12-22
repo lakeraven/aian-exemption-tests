@@ -14,7 +14,7 @@ oscer_gemfile = File.join(oscer_app, "Gemfile")
 source_text = File.read(oscer_gemfile)
 
 unless ENV["OSCER_KEEP_RUBY_PIN"]
-  source_text = source_text.sub(/^ruby\s+["'][^"']+["'].*$/, "# ruby pin relaxed by the aian-exclusion-suite runner")
+  source_text = source_text.sub(/^ruby\s+["'][^"']+["'].*$/, "# ruby pin relaxed by the aian-exemption-tests runner")
 end
 
 instance_eval(source_text, oscer_gemfile)
